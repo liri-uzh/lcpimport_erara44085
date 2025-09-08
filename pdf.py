@@ -1,8 +1,10 @@
 import os
 import shutil
+import tempfile
 import xml.etree.ElementTree as ET
 
 from lxml import etree
+from PIL import Image
 from pypdf import PdfReader
 
 
@@ -27,6 +29,7 @@ class Extract:
 
             for n, page in enumerate(pages):
                 pid = page.get("ID")
+                size = (int(page.get(x)) for x in ("WIDTH", "HEIGHT"))  # type: ignore
                 pn = self.offset + int(page.get("PHYSICAL_IMG_NR", n))
                 if pn >= len(pdf.pages):
                     continue
@@ -34,10 +37,20 @@ class Extract:
                 img = next((x for x in pdf_page.images), None)
                 if not img:
                     continue
-                with open(os.path.join(output, f"{pid}.png"), "wb") as fp:
+                tmp_fn = os.path.join(tempfile.mkdtemp(), str(pid))
+
+                with open(tmp_fn, "wb") as fp:
                     fp.write(img.data)
 
-                # TODO: resize image to make it match the size from the XML
+                img_fn = os.path.join(output, f"{pid}.png")
+                try:
+                    print(f"Extracted {img_fn}, resizing it...")
+                    im = Image.open(tmp_fn)
+                    im = im.resize(size)
+                    im.save(img_fn, "PNG")
+                    os.remove(tmp_fn)
+                except IOError:
+                    print(f"Cannot resize image '{img_fn}'")
 
         print(f"Done processing {xmlpath}")
 

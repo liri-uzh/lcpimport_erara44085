@@ -25,7 +25,9 @@ class Convert:
 
     def get_xy(self, node):
         x, y, w, h = (int(node.get(a, 0)) for a in ("HPOS", "VPOS", "WIDTH", "HEIGHT"))
-        return (x + self.x, y + self.y, x + w + self.x, y + h + self.y)
+        x, y = (max(0, n) for n in (x + self.x, y + self.y))
+        w, h = x + max(1, w), y + max(h, 1)
+        return (x, y, w, h)
 
     def handle_empty_segment(self):
         if not self.segment._contains:
@@ -116,7 +118,6 @@ class Convert:
         # Update some fields in the config
         config_path = os.path.join(output, "config.json")
         config = json.loads(open(config_path, "r").read())
-        config["meta"]["sample_query"] = "# placholder"
         with open(config_path, "w") as config_output:
             config_output.write(json.dumps(config, indent=4))
         print(f"Conversion complete")
