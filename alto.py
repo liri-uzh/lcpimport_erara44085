@@ -8,14 +8,6 @@ from lxml import etree
 from lcpcli.builder import Corpus
 
 
-def replace_first_line(path: str, to_replace: str = "", replace_content: str = ""):
-    with open(path, "r+") as f:
-        l = f.readline()
-        newL = l.replace(to_replace, replace_content).rstrip()
-        f.seek(0)
-        f.write(newL)
-
-
 class Convert:
     def __init__(self, input: str):
         self.input = input
@@ -61,6 +53,7 @@ class Convert:
         p = self.c.Page(
             *[self.process_line(line) for line in lines], page=page_file
         ).set_xy(*self.get_xy(page))
+        p._attributes["page"]._type = "image"  # hack
         self.n_page += 1
         if self.n_page % self.per_line == 0:
             self.x += -1 * (self.per_line - 1) * self.page_w
