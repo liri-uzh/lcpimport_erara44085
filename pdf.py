@@ -9,7 +9,7 @@ from pypdf import PdfReader
 
 
 class Extract:
-    def __init__(self, input: str, offset: int = 1):
+    def __init__(self, input: str, offset: int = 0):
         self.input = input
         self.offset = offset
 
