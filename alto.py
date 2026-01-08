@@ -12,9 +12,10 @@ class Convert:
     def __init__(self, input: str):
         self.input = input
         self.c = Corpus(
-            "Asketische Gesellschaft des Kantons Zürich",
+            "Two historical scientific books from the ETH library",
             document="Book",
-            description="Abriss von dem Ursprung, der Verfassung und den Arbeiten der Ascetischen Gesellschaft in Zürich",
+            description="Retrieved from https://www.e-rara.ch/nav/classification/2089482",
+            url="https://www.e-rara.ch/nav/classification/2089482",
         )
         self.x = 0
         self.y = 0
@@ -51,7 +52,10 @@ class Convert:
 
     def process_page(self, page):
         lines = page.findall(".//{*}TextLine")
-        page_file = page.get("ID", f"P{self.n_page}") + ".png"
+        if not page.get("ID"):
+            print(f"Page has not ID, skipping it")
+            return
+        page_file = page.get("ID") + ".png"
         p = self.c.Page(
             *[self.process_line(line) for line in lines], page=page_file
         ).set_xy(*self.get_xy(page))
@@ -63,7 +67,6 @@ class Convert:
         else:
             self.x += self.page_w
         p.make()
-        return p
 
     def process_book(self, filename: str):
 
@@ -81,23 +84,25 @@ class Convert:
             self.per_line = int(n_pages**0.5)
 
             pwhs = [(int(p.get("WIDTH", 0)), int(p.get("HEIGHT", 0))) for p in pages]
-            self.page_w = max(w for w, _ in pwhs)
-            self.page_h = max(h for _, h in pwhs)
+            self.page_w = max(w for w, _ in pwhs) + 1
+            self.page_h = max(h for _, h in pwhs) + 1
 
             x = self.x
             y = self.y
             w = self.per_line * self.page_w
             h = math.ceil(n_pages / self.per_line) * self.page_h
 
-            self.book = self.c.Book().set_xy(x, y, x + w, y + h)
+            title = filename[:-4]
+            self.book = self.c.Book(name=title).set_xy(x, y, x + w, y + h)
             self.segment = self.book.Segment()
+            self.n_page = 0
             for page in pages:
                 self.process_page(page)
             self.handle_empty_segment()
             self.book.make()
 
-            self.x = x + w
-            self.y = y + h
+            self.x = x + w + 1
+            self.y = 0
 
         print(f"Done processing {filepath}")
 
